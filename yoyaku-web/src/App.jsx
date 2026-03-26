@@ -7,9 +7,10 @@ import { ja } from 'date-fns/locale';
 import './App.css';
 
 import TimeSlotCalendar from './components/TimeSlotCalendar';
+import Shop from './components/Shop';
 
-const API_BASE_URL = 'http://localhost:8081/api';
-const RESERVATION_API_URL = '/api/reservations';
+const API_BASE_URL = 'https://yoyaku-server.onrender.com/api';
+const RESERVATION_API_URL = 'https://yoyaku-server.onrender.com/api/reservations';
 
 function staffKeyFromSelection(selectedStaff) {
   if (!selectedStaff) return 'none';
@@ -32,7 +33,7 @@ function App() {
   const [services, setServices] = useState([]);
   const [staffs, setStaffs] = useState([]);
   const [coupons, setCoupons] = useState([]);
-  
+
   const [selectedService, setSelectedService] = useState(null);
   const [selectedStaff, setSelectedStaff] = useState(null);
   const [selectedCoupon, setSelectedCoupon] = useState(null);
@@ -81,7 +82,7 @@ function App() {
         { id: 3, name: "カット + パーマ", durationMin: 150, price: 12000 },
         { id: 4, name: "トリートメント", durationMin: 30, price: 3000 }
       ];
-      
+
       const mockStaffs = [
         { id: 1, name: "佐藤 太郎 (店長)", gender: '女性', age: '28歳', experience: '6年', specialty: 'ショートボブ・透明感カラー', message: 'お客様一人一人の髪質に合わせたスタイルをご提案します！', photo: 'https://images.unsplash.com/photo-1595959183082-7b570b7e08e2?w=150&h=150&fit=crop' },
         { id: 2, name: "田中 花子 (トップスタイリスト)", gender: '男性', age: '35歳', experience: '12年', specialty: 'メンズカット・パーマ', message: '再現性の高いカットに自信があります。何でもご相談ください。', photo: 'https://images.unsplash.com/photo-1583196311067-484528a6f8e4?w=150&h=150&fit=crop' },
@@ -100,7 +101,7 @@ function App() {
           axios.get(`${API_BASE_URL}/master/staffs`),
           axios.get(`${API_BASE_URL}/master/coupons`)
         ]);
-        
+
         // APIから取得したスタッフデータをリッチ化
         const enrichedStaffs = staffsRes.data.map((staff, index) => {
           const details = [
@@ -192,8 +193,8 @@ function App() {
             <h2 className="step-title"><Scissors size={20} /> メニュー選択</h2>
             <div className="list-container">
               {services.map(s => (
-                <div 
-                  key={s.id} 
+                <div
+                  key={s.id}
                   className={`list-item ${selectedService?.id === s.id ? 'selected' : ''}`}
                   onClick={() => setSelectedService(s)}
                 >
@@ -215,8 +216,8 @@ function App() {
                   { id: 'male', name: '男性希望', icon: '👔' },
                   { id: 'female', name: '女性希望', icon: '👗' }
                 ].map(opt => (
-                  <div 
-                    key={opt.id} 
+                  <div
+                    key={opt.id}
                     className={`special-option-card ${selectedStaff?.id === opt.id ? 'selected' : ''}`}
                     onClick={() => setSelectedStaff(opt)}
                   >
@@ -229,8 +230,8 @@ function App() {
               {/* 個別スタッフ一覧 */}
               <div className="staff-list">
                 {staffs.map(st => (
-                  <div 
-                    key={st.id} 
+                  <div
+                    key={st.id}
                     className={`staff-profile-card ${selectedStaff?.id === st.id ? 'selected' : ''}`}
                     onClick={() => setSelectedStaff(st)}
                   >
@@ -253,15 +254,15 @@ function App() {
 
             <h2 className="step-title mt-4"><Ticket size={20} /> クーポン利用</h2>
             <div className="list-container">
-              <div 
+              <div
                 className={`list-item coupon-item ${!selectedCoupon ? 'selected' : ''}`}
                 onClick={() => setSelectedCoupon(null)}
               >
                 <span>利用しない</span>
               </div>
               {coupons.map(c => (
-                <div 
-                  key={c.id} 
+                <div
+                  key={c.id}
                   className={`list-item coupon-item highlight ${selectedCoupon?.id === c.id ? 'selected' : ''}`}
                   onClick={() => setSelectedCoupon(c)}
                 >
@@ -274,8 +275,8 @@ function App() {
               ))}
             </div>
 
-            <button 
-              className="next-button" 
+            <button
+              className="next-button"
               disabled={!selectedService || !selectedStaff}
               onClick={() => setStep(2)}
             >
@@ -287,9 +288,9 @@ function App() {
         return (
           <div className="step-container">
             <h2 className="step-title"><Calendar size={20} /> 日時選択</h2>
-            <TimeSlotCalendar 
+            <TimeSlotCalendar
               selectedStaff={selectedStaff}
-              onDateTimeSelect={handleDateTimeSelect} 
+              onDateTimeSelect={handleDateTimeSelect}
             />
             {selectedDateTime.time && (
               <div className="selected-datetime">
@@ -300,8 +301,8 @@ function App() {
               <button className="back-button" onClick={() => setStep(1)}>
                 <ChevronLeft size={18} /> 戻る
               </button>
-              <button 
-                className="next-button" 
+              <button
+                className="next-button"
                 disabled={!selectedDateTime.time}
                 onClick={goToCustomerStep}
               >
@@ -333,7 +334,7 @@ function App() {
         return (
           <div className="step-container">
             <h2 className="step-title">お客様情報入力</h2>
-            
+
             {liffProfile && (
               <div className="liff-profile-banner">
                 <img src={liffProfile.pictureUrl} alt="LINE Profile" className="liff-avatar" />
@@ -346,8 +347,8 @@ function App() {
 
             <div className="form-group mt-4">
               <label>お名前</label>
-              <input 
-                type="text" 
+              <input
+                type="text"
                 placeholder="山田 太郎"
                 value={userInfo.name}
                 onChange={(e) => setUserInfo({ ...userInfo, name: e.target.value })}
@@ -355,8 +356,8 @@ function App() {
             </div>
             <div className="form-group">
               <label>電話番号</label>
-              <input 
-                type="tel" 
+              <input
+                type="tel"
                 placeholder="09012345678"
                 value={userInfo.phone}
                 onChange={(e) => setUserInfo({ ...userInfo, phone: e.target.value })}
@@ -425,9 +426,9 @@ function App() {
               <button className="back-button" onClick={() => setStep(2)}>
                 <ChevronLeft size={18} /> 戻る
               </button>
-              <button 
+              <button
                 type="button"
-                className="confirm-button" 
+                className="confirm-button"
                 disabled={!userInfo.name || !userInfo.phone || loading}
                 onClick={(e) => {
                   e.preventDefault();
@@ -461,6 +462,10 @@ function App() {
         return null;
     }
   };
+
+  if (window.location.pathname === '/shop') {
+    return <Shop />;
+  }
 
   return (
     <div className="app-shell">
