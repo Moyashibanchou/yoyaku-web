@@ -1,85 +1,119 @@
-import React, { useState, useMemo } from 'react';
-import { format, addDays, startOfToday, isSameDay } from 'date-fns';
-import { ja } from 'date-fns/locale';
+import React, { useState, useEffect } from 'react';
+import './TimeSlotCalendar.css';
 
-const TimeSlotCalendar = ({ selectedStaff, onDateTimeSelect }) => {
-  const [selectedDate, setSelectedDate] = useState(startOfToday());
+const TimeSlotCalendar = ({ onSelectDateTime }) => {
+    const today = new Date();
+    const maxDate = new Date();
+    maxDate.setDate(today.getDate() + 365); // 1年先まで
 
-  const timeSlots = useMemo(() => {
-    const slots = [];
-    for (let i = 10; i <= 19; i++) {
-      slots.push(`${i}:00`);
-      slots.push(`${i}:30`);
-    }
-    return slots;
-  }, []);
+    const formatDateInput = (d) => {
+        const year = d.getFullYear();
+        const month = String(d.getMonth() + 1).padStart(2, '0');
+        const day = String(d.getDate()).padStart(2, '0');
+        return `${year}-${month}-${day}`;
+    };
 
-  const availability = useMemo(() => {
-    const av = {};
-    const today = startOfToday();
-    
-    // スタッフIDを数値に変換（'none', 'male', 'female'などの文字列対策）
-    const staffIdNum = typeof selectedStaff?.id === 'number' 
-      ? selectedStaff.id 
-      : (selectedStaff?.id === 'none' ? 100 : (selectedStaff?.id === 'male' ? 200 : 300));
+    const [selectedDateStr, setSelectedDateStr] = useState(formatDateInput(today));
+    const [timeSlots, setTimeSlots] = useState([]);
 
-    for (let d = 0; d < 7; d++) {
-      const date = addDays(today, d);
-      const dateStr = format(date, 'yyyy-MM-dd');
-      av[dateStr] = {};
-      timeSlots.forEach(time => {
-        // ダミーの空き状況を生成
-        const hash = staffIdNum + date.getDate() + parseInt(time.replace(':', ''));
-        const random = Math.sin(hash) * 10000;
-        const statusValue = Math.abs(random - Math.floor(random));
+    useEffect(() => {
+        const generateTimeSlots = (dateStr) => {
+            const slots = [];
+            const isToday = dateStr === formatDateInput(new Date());
+            const now = new Date();
+            const currentHour = now.getHours();
+            const currentMinute = now.getMinutes();
 
-        if (statusValue < 0.8) av[dateStr][time] = '〇'; // 予約可（デモ用に多めに設定）
-        else av[dateStr][time] = '×'; // 予約不可
-      });
-    }
-    return av;
-  }, [selectedStaff, timeSlots]);
+            // 10:00 〜 19:00 の30分刻みに変更
+            for (let h = 10; h <= 19; h++) {
+                for (let m of [0, 30]) {
+                    if (h === 19 && m === 30) continue; // 19:00 まで
 
-  const dates = [...Array(7)].map((_, i) => addDays(startOfToday(), i));
+                    const timeString = `${h}:${m === 0 ? '00' : '30'}`;
 
-  return (
-    <div className="timeslot-calendar">
-      <div className="date-tabs">
-        {dates.map(date => (
-          <div 
-            key={format(date, 'yyyy-MM-dd')}
-            className={`date-tab ${isSameDay(selectedDate, date) ? 'active' : ''}`}
-            onClick={() => setSelectedDate(date)}
-          >
-            <span className="day-name">{format(date, 'E', { locale: ja })}</span>
-            <span className="day-number">{format(date, 'd')}</span>
-          </div>
-        ))}
-      </div>
+                    let isPast = false;
+                    if (isToday) {
+                        if (h < currentHour) isPast = true;
+                        else if (h === currentHour && m <= currentMinute) isPast = true;
+                    }
 
-      <div className="timeslot-grid">
-        <div className="time-labels">
-          {timeSlots.map(time => time.endsWith(':00') && <div key={time} className="time-label">{time}</div>)}
+                    // デモ用の予約制限
+                    const isAvailable = !isPast && !(h === 13 && m === 30) && !(h === 16 && m === 0);
+
+                    slots.push({ time: timeString, available: isAvailable });
+                }
+            }
+            return slots;
+        };
+
+        setTimeSlots(generateTimeSlots(selectedDateStr));
+    }, [selectedDateStr]);
+
+    const handleDateChange = (e) => {
+        const inputStr = e.target.value;
+        if (!inputStr) return;
+
+        const selected = new Date(inputStr);
+        const todayZero = new Date();
+        todayZero.setHours(0, 0, 0, 0);
+
+        if (selected >= todayZero && selected <= maxDate) {
+            setSelectedDateStr(inputStr);
+        } else {
+            setSelectedDateStr(formatDateInput(today));
+        }
+    };
+
+    const moveDay = (days) => {
+        const current = new Date(selectedDateStr);
+        current.setDate(current.getDate() + days);
+        const todayZero = new Date();
+        todayZero.setHours(0, 0, 0, 0);
+        if (current >= todayZero && current <= maxDate) {
+            setSelectedDateStr(formatDateInput(current));
+        }
+    };
+
+    return (
+        <div className="calendar-container">
+            <div className="date-picker-section">
+                <label className="date-label">ご希望の日付</label>
+                <div className="date-nav-wrapper">
+                    <button className="date-nav-btn" onClick={() => moveDay(-1)}>&lt;</button>
+                    <input
+                        type="date"
+                        className="date-input"
+                        value={selectedDateStr}
+                        min={formatDateInput(today)}
+                        max={formatDateInput(maxDate)}
+                        onChange={handleDateChange}
+                    />
+                    <button className="date-nav-btn" onClick={() => moveDay(1)}>&gt;</button>
+                </div>
+            </div>
+
+            <h3 className="calendar-date-title">時間を選択</h3>
+            <div className="calendar-grid">
+                {timeSlots.map((slot, index) => (
+                    <button
+                        key={index}
+                        className={`calendar-slot ${slot.available ? 'available' : 'unavailable'}`}
+                        disabled={!slot.available}
+                        onClick={() => slot.available && onSelectDateTime(selectedDateStr, slot.time)}
+                    >
+                        <span className="slot-time">{slot.time}</span>
+                        <span className="slot-status">
+                            {slot.available ? (
+                                <span className="status-circle">⭕</span>
+                            ) : (
+                                <span className="status-cross">❌</span>
+                            )}
+                        </span>
+                    </button>
+                ))}
+            </div>
         </div>
-        <div className="time-cells">
-          {timeSlots.map(time => {
-            const dateStr = format(selectedDate, 'yyyy-MM-dd');
-            const status = availability[dateStr]?.[time] || '×';
-            const isSelectable = status === '〇';
-            return (
-              <div 
-                key={time}
-                className={`time-cell status-${status} ${isSelectable ? 'selectable' : ''}`}
-                onClick={() => isSelectable && onDateTimeSelect(selectedDate, time)}
-              >
-                {status}
-              </div>
-            );
-          })}
-        </div>
-      </div>
-    </div>
-  );
+    );
 };
 
 export default TimeSlotCalendar;
